@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>BBNaija Voting</title>
+
+  <style>
+    body { font-family: Arial; background:#111; color:white; text-align:center; }
+    input, button { padding:10px; margin:5px; }
+    .card { background:#222; margin:15px; padding:20px; border-radius:10px; }
+    button { background:gold; border:none; cursor:pointer; }
+  </style>
+</head>
+
+<body>
+
+<h1>Vote Your Favorite Housemate</h1>
+
+<div id="auth">
+  <input type="email" id="email" placeholder="Email"><br>
+  <input type="password" id="password" placeholder="Password"><br>
+  <button onclick="signup()">Sign Up</button>
+  <button onclick="login()">Login</button>
+</div>
+
+<div id="app" style="display:none;">
+  <h3 id="user"></h3>
+  <div id="contestants"></div>
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged } 
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, increment } 
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAXbKwgHjofc9lQ1BDgsRI597Nl_MHzzgw",
+  authDomain: "bb-ai-world-45530.firebaseapp.com",
+  projectId: "bb-ai-world-45530"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// AUTH
+window.signup = function () {
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  createUserWithEmailAndPassword(auth, email, password)
+    .catch(e => alert(e.message));
+};
+
+window.login = function () {
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  signInWithEmailAndPassword(auth, email, password)
+    .catch(e => alert(e.message));
+};
+
+// LOGIN
+onAuthStateChanged(auth, user => {
+  if (user) {
+    document.getElementById("auth").style.display = "none";
+    document.getElementById("app").style.display = "block";
+    document.getElementById("user").innerText = user.email;
+    loadContestants();
+  }
+});
+
+// CONTESTANTS
+const contestants = [
+  { id:"1", name:"JEKWU" },
+  { id:"2", name:"TAMARA" },
+  { id:"3", name:"OSAMWONYI" }
+];
+
+function loadContestants() {
+  const box = document.getElementById("contestants");
+  box.innerHTML = "";
+
+  contestants.forEach(c => {
+    box.innerHTML += `
+      <div class="card">
+        <h2>${c.name}</h2>
+        <button onclick="vote('${c.id}')">Vote</button>
+      </div>
+    `;
+  });
+}
+
+// VOTE
+window.vote = async function(id) {
+  const user = auth.currentUser;
+  const ref = doc(db, "users", user.uid);
+
+  const snap = await getDoc(ref);
+
+  if (snap.exists() && snap.data().voted) {
+    alert("You already voted!");
+    return;
+  }
+
+  await setDoc(doc(db, "votes", id), {
+    count: increment(1)
+  }, { merge: true });
+
+  await setDoc(ref, {
+    voted: true
+  });
+
+  alert("Vote successful!");
+};
+
+</script>
+
+</body>
+</html>
